@@ -1,0 +1,14 @@
+# Next.js
+app/.next/
+app/node_modules/
+app/out/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# OS
+.DS_Store
