@@ -7,7 +7,7 @@
 
 ## Overview
 
-A monorepo containing a Next.js "Hello World" styled landing page (`/app`) and Terraform configuration (`/infra`) that provisions and deploys the app to Vercel. The user already has a Vercel account.
+A monorepo containing a Next.js "Hello World" styled landing page (`/app`) and Terraform configuration (`/infra`) that provisions Vercel infrastructure. Terraform owns project config, environment variables, and domain settings. Deployments are handled by Vercel's native GitHub integration — push to `main` → Vercel auto-builds and deploys. The user already has a Vercel account.
 
 ---
 
@@ -59,10 +59,11 @@ anthon-demo/
 
 | Resource | Purpose |
 |---|---|
-| `vercel_project` | Creates the Vercel project, sets framework to `nextjs`, root dir to `app/` |
+| `vercel_project` | Creates the Vercel project, sets framework to `nextjs`, root dir to `app/`, links to GitHub repo for git-driven deployments |
 | `vercel_project_environment_variable` | Adds `NEXT_PUBLIC_APP_ENV=production` to the project |
-| `vercel_deployment` | Triggers a deployment by uploading the built `/app` files directly to Vercel via the API (not via git push — this is more explicit and educational) |
 | `vercel_project_domain` | Optionally attaches a custom domain (can be skipped if none available) |
+
+No `vercel_deployment` resource. Vercel handles deployments automatically when code is pushed to the linked GitHub repo.
 
 ### Variables (`variables.tf`)
 
@@ -77,21 +78,21 @@ anthon-demo/
 
 | Output | Description |
 |---|---|
-| `deployment_url` | The live Vercel deployment URL |
 | `project_id` | The Vercel project ID |
+| `project_url` | The auto-assigned Vercel project URL (e.g., `<project>.vercel.app`) |
 
 ---
 
 ## Data Flow
 
-1. Developer runs `npm run build` inside `/app` to produce the Next.js output
-2. Developer runs `terraform init` + `terraform apply` from `/infra`
-3. Terraform creates the Vercel project via API
-4. Terraform sets the `NEXT_PUBLIC_APP_ENV` environment variable on the project
-5. Terraform uploads the built `/app` files to Vercel via `vercel_deployment`
-6. Vercel serves the deployment
-7. Terraform outputs the live deployment URL
-8. The deployed page renders the `NEXT_PUBLIC_APP_ENV` badge baked in at build time
+1. Developer runs `terraform init` + `terraform apply` from `/infra`
+2. Terraform creates the Vercel project, links it to the GitHub repo, and sets env vars
+3. Terraform outputs the project URL
+4. Developer pushes code to `main` on GitHub
+5. Vercel detects the push, builds the Next.js app, and deploys it automatically
+6. The live app reads `NEXT_PUBLIC_APP_ENV` (set by Terraform) and renders the badge
+
+Terraform is only re-run when infrastructure changes (env vars, domain, project settings). It is never used to trigger deployments.
 
 ---
 
